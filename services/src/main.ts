@@ -5,6 +5,7 @@ import { resolve } from 'node:path';
 import { getDatabaseUrl, runtimePath, loadManifest, loadProtocol, loadNetworkSpec } from './config.js';
 import { LedgerStore, StaticShardRouter } from './store.js';
 import { FileObjectStorage } from './objects.js';
+import { CloudStorageObjects } from './gcs-objects.js';
 import { CursorCodec } from './cursor.js';
 import { ViemChainRpc } from './rpc.js';
 import { BoundedChainQueue, CommunityIndexer, SingleFlightPoller } from './indexer.js';
@@ -22,7 +23,8 @@ const pools = new Map([['local',pool],...Object.entries(shardConfiguration).map(
 for (const [name, shard] of pools) shard.on('error', error => report(`postgres ${name}`, error));
 const assignments = process.env.TERRA_SHARD_ASSIGNMENTS ? JSON.parse(process.env.TERRA_SHARD_ASSIGNMENTS) as Record<string,string> : {};
 const store = new LedgerStore(new StaticShardRouter(pools,assignments));
-const objects = new FileObjectStorage(resolve(runtimePath,'objects'));
+const objects = process.env.TERRA_OBJECT_BUCKET ? new CloudStorageObjects(process.env.TERRA_OBJECT_BUCKET) :
+  new FileObjectStorage(process.env.TERRA_OBJECT_DIRECTORY ?? resolve(runtimePath,'objects'));
 await store.migrate();
 await mkdir(runtimePath,{recursive:true});
 let cursorSecret = process.env.TERRA_CURSOR_SECRET;
@@ -70,6 +72,7 @@ const interval = setInterval(()=>void poller.tick(),3000);
 const port = Number(process.env.TERRA_LEDGER_PORT??5190);
 const origins = new Set((process.env.TERRA_CORS_ORIGINS??'http://127.0.0.1:5185,http://localhost:5185,http://127.0.0.1:3000').split(','));
 const api = createApi({store,objects,communities,protocol:loadProtocol,networkSpec:loadNetworkSpec,rpc,cursor:new CursorCodec(cursorSecret),objectBaseUrl:process.env.TERRA_OBJECT_BASE_URL??`http://127.0.0.1:${port}/v1`,allowedOrigins:origins});
-api.listen(port,'127.0.0.1',()=>console.log(`Terra ledger service listening at http://127.0.0.1:${port}/v1`));
+const host = process.env.TERRA_LEDGER_HOST ?? '127.0.0.1';
+api.listen(port,host,()=>console.log(`Terra ledger service listening on ${host}:${port}/v1`));
 async function shutdown(): Promise<void> { clearInterval(interval); api.close(); await store.close(); process.exit(0); }
 process.on('SIGINT',()=>void shutdown()); process.on('SIGTERM',()=>void shutdown());

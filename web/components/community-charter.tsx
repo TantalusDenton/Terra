@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import Link from "@/components/site-link";
 import { useTerra } from "@/app/providers";
 import { Button } from "./ui/button";
 import VerifiedLogo from "./verified-logo";

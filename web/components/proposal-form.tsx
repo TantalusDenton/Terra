@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
-import Link from "next/link";
+import Link from "@/components/site-link";
 import { Plus, Trash2, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -31,7 +30,6 @@ export default function ProposalForm() {
   const { account, citizen, busy, transact, chain, governorAddress, governorAbi, publicClient, isDeployed, community, href, home, memberWord, proposalWord } = useTerra();
   const draftKey = "terra-proposal-draft:" + community.chainId + ":" + governorAddress;
   const scope = community.chainId + ":" + governorAddress;
-  const router = useRouter();
   const [draft, setDraft] = useState<ProposalDraft>(emptyDraft);
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState("");
@@ -147,7 +145,7 @@ export default function ProposalForm() {
       try {
         sessionStorage.removeItem(draftKey);
       } catch {}
-      router.push(proposalId ? href("/proposals/" + proposalId) : home);
+      window.location.assign(proposalId ? href("/proposals/" + proposalId) : home);
     } catch (e) {
       setError(userError(e));
     }

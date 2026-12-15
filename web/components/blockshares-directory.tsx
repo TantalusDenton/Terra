@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import Link from "@/components/site-link";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Building2, Plus, ArrowRight, Globe2 } from "lucide-react";

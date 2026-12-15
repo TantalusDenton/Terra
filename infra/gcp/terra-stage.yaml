@@ -1,0 +1,68 @@
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  name: terra-stage
+  annotations:
+    run.googleapis.com/ingress: all
+spec:
+  template:
+    metadata:
+      annotations:
+        autoscaling.knative.dev/maxScale: '1'
+        run.googleapis.com/execution-environment: gen2
+        run.googleapis.com/network-interfaces: '[{"network":"stage","subnetwork":"stage"}]'
+        run.googleapis.com/vpc-access-egress: private-ranges-only
+        run.googleapis.com/container-dependencies: '{"web":["ledger"]}'
+    spec:
+      serviceAccountName: terra-stage-runtime@peoplewelcome-stage-202611.iam.gserviceaccount.com
+      containerConcurrency: 30
+      timeoutSeconds: 60
+      containers:
+        - name: web
+          image: us-west1-docker.pkg.dev/peoplewelcome-stage-202611/peoplewelcome/terra-web@sha256:00090d72ea5e8760013a4ced309f05e64e13de1b186e5325352f1ef616b477e9
+          ports:
+            - containerPort: 8080
+          resources:
+            limits: {cpu: '1', memory: 512Mi}
+        - name: ledger
+          image: us-west1-docker.pkg.dev/peoplewelcome-stage-202611/peoplewelcome/terra-ledger@sha256:b39573b3ddf5af49f85776bdc5f60ad582668e4e759d7ab728015503d366d63c
+          resources:
+            limits: {cpu: '1', memory: 512Mi}
+          startupProbe:
+            tcpSocket: {port: 5190}
+            periodSeconds: 3
+            failureThreshold: 20
+            timeoutSeconds: 2
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef: {name: terra-stage-database-url, key: '1'}
+            - name: TERRA_CURSOR_SECRET
+              valueFrom:
+                secretKeyRef: {name: terra-stage-cursor, key: '1'}
+            - name: TERRA_OBJECT_BUCKET
+              value: peoplewelcome-stage-202611-terra-objects
+            - name: TERRA_LEDGER_HOST
+              value: 0.0.0.0
+            - name: TERRA_MANIFEST
+              value: /var/run/terra-manifest/deployment.json
+            - name: TERRA_OBJECT_BASE_URL
+              value: https://terra.aivst.org/api/ledger
+          volumeMounts:
+            - name: stage-db-ca
+              mountPath: /var/run/db-ca
+            - name: terra-stage-ledger-manifest
+              mountPath: /var/run/terra-manifest
+      volumes:
+        - name: stage-db-ca
+          secret:
+            secretName: stage-db-ca
+            items:
+              - key: '3'
+                path: server-ca.pem
+        - name: terra-stage-ledger-manifest
+          secret:
+            secretName: terra-stage-ledger-manifest
+            items:
+              - key: '1'
+                path: deployment.json

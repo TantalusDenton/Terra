@@ -1,0 +1,8 @@
+steps:
+  - id: web
+    name: gcr.io/cloud-builders/docker
+    args: [build, -f, infra/gcp/web.Dockerfile, --build-arg, 'TERRA_PUBLIC_MANIFEST_B64=${_MANIFEST}', -t, '${_REPO}/terra-web:${_TAG}', .]
+images: ['${_REPO}/terra-web:${_TAG}']
+options:
+  logging: CLOUD_LOGGING_ONLY
+timeout: 900s

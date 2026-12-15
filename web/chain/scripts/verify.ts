@@ -5,7 +5,12 @@ import { createPublicClient, http, keccak256 } from "viem";
 import { baseSepolia, hardhat } from "viem/chains";
 
 const manifest = JSON.parse(
-  await readFile(new URL("../../lib/deployment.json", import.meta.url), "utf8"),
+  await readFile(
+    new URL(process.env.TERRA_VERIFY_BASE === "1"
+      ? "../deployment.base-sepolia.json"
+      : "../../lib/deployment.json", import.meta.url),
+    "utf8",
+  ),
 );
 assert.equal(
   manifest.status,

@@ -10,7 +10,13 @@ await prepareClientConfig();
 const connection = await network.create();
 const networkName = connection.networkName;
 const local = networkName === "localhost" || networkName === "hardhat";
+const keepLocalClient = !local && process.env.TERRA_KEEP_LOCAL_CLIENT === "1";
 const chain = local ? hardhat : baseSepolia;
+const clientManifestUrl = new URL("../../lib/deployment.json", import.meta.url);
+const networkManifestUrl = new URL(
+  local ? "../deployment.local.json" : "../deployment.base-sepolia.json",
+  import.meta.url,
+);
 const rpcUrl = local
   ? "http://127.0.0.1:8545"
   : (process.env.TERRA_RPC_URL ?? "https://sepolia.base.org");
@@ -21,13 +27,20 @@ const client = createPublicClient({ chain, transport: http(rpcUrl) });
 const wallet = createWalletClient({ chain, account, transport: http(rpcUrl) });
 if ((await client.getChainId()) !== chain.id)
   throw new Error("Deployment RPC returned the wrong chain.");
-const prior = JSON.parse(
-  await readFile(new URL("../../lib/deployment.json", import.meta.url), "utf8"),
-);
-if (!local && prior.status === "deployed" && prior.chainId === chain.id)
-  throw new Error(
-    "Base Sepolia is already deployed; reuse the existing manifest.",
-  );
+if (!local) {
+  for (const url of [networkManifestUrl, clientManifestUrl]) {
+    const contents = await readFile(url, "utf8").catch((error) => {
+      if (error.code !== "ENOENT") throw error;
+      return null;
+    });
+    if (contents === null) continue;
+    const prior = JSON.parse(contents);
+    if (prior.status === "deployed" && prior.chainId === chain.id)
+      throw new Error(
+        "Base Sepolia is already deployed; reuse the existing manifest.",
+      );
+  }
+}
 const artifact = await artifacts.readArtifact("TerraGovernor");
 if ((await client.getBalance({ address: account.address })) === 0n)
   throw new Error(
@@ -37,6 +50,7 @@ const hash = await wallet.deployContract({
   abi: artifact.abi,
   bytecode: artifact.bytecode as `0x${string}`,
 });
+console.log(`Submitted ${chain.name} deployment: ${hash}`);
 const receipt = await client.waitForTransactionReceipt({ hash });
 if (receipt.status !== "success" || !receipt.contractAddress)
   throw new Error("Deployment did not succeed.");
@@ -73,15 +87,7 @@ const manifest = {
   registryCodeHash: keccak256(registryCode),
 };
 await exportAbis();
-await writeFile(
-  new URL("../../lib/deployment.json", import.meta.url),
-  JSON.stringify(manifest, null, 2) + "\n",
-);
-await writeFile(
-  new URL(
-    local ? "../deployment.local.json" : "../deployment.base-sepolia.json",
-    import.meta.url,
-  ),
-  JSON.stringify(manifest, null, 2) + "\n",
-);
+const manifestJson = JSON.stringify(manifest, null, 2) + "\n";
+await writeFile(networkManifestUrl, manifestJson);
+if (!keepLocalClient) await writeFile(clientManifestUrl, manifestJson);
 console.log(JSON.stringify(manifest));

@@ -3,7 +3,9 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22.13" },
+  "engines": {
+    "node": ">=22.13"
+  },
   "scripts": {
     "dev": "tsx src/main.ts",
     "start": "tsx src/main.ts",
@@ -15,6 +17,7 @@
     "postgres:up": "docker compose -f compose.yaml up -d"
   },
   "dependencies": {
+    "@google-cloud/storage": "9.1.0",
     "pg": "8.16.3",
     "sharp": "0.35.4",
     "viem": "2.57.4"

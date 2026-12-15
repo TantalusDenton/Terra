@@ -22,12 +22,18 @@ export async function stageForReview(
   stage:
     | Omit<Extract<Stage, { kind: "proposal" }>, "token">
     | Omit<Extract<Stage, { kind: "ballot" }>, "token">,
-  navigate: (url: string) => void,
   scope = "terra",
   basePath = "",
 ) {
   const token = crypto.randomUUID();
   sessionStorage.setItem(key + scope, JSON.stringify({ ...stage, token }));
+  const path = basePath + (stage.kind === "proposal" ? "/proposals/new" : `/proposals/${stage.id}`);
+  if (window.location.pathname !== path) {
+    // The target consumes sessionStorage after the document loads. No event can
+    // confirm visibility in this document once full-page navigation starts.
+    window.setTimeout(() => window.location.assign(path), 0);
+    return { status: "saved_for_review", requiresWalletSignature: true };
+  }
   const visible = new Promise<void>((resolve, reject) => {
     const listener = (event: Event) => {
       if ((event as CustomEvent).detail !== token) return;
@@ -46,9 +52,6 @@ export async function stageForReview(
     }, 10000);
     window.addEventListener("terra-stage-visible", listener);
   });
-  navigate(
-    basePath + (stage.kind === "proposal" ? "/proposals/new" : `/proposals/${stage.id}`),
-  );
   window.dispatchEvent(new Event("terra-stage"));
   await visible;
   return { status: "prepared_not_signed", requiresWalletSignature: true };

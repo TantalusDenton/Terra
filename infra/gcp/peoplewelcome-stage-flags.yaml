@@ -1,0 +1,2 @@
+--update-env-vars: >-
+  ^|^PW_TERRA_MANIFEST={"status":"deployed","network":"Base Sepolia","chainId":84532,"deploymentBlock":"71975977","transactionHash":"0x01f2b83161372d309629666e082fa07503ae546f349a4007a557a26bc8ab2d82","governor":"0x49bd3f4083aa247e15f0c8cc861d3cc5f000c1ff","registry":"0x8c03c6b6163E13d8C943D4E36D6F0804d28d1D66","governorCodeHash":"0x0a55b9bb506f6b7fc2197755e7c01584f909a222ab815208ec6129e679436db8","registryCodeHash":"0x44e147a67d1213ec27b0fa59b2bca6f7e18c165f135cddcba71b47b4de18a6ba"}

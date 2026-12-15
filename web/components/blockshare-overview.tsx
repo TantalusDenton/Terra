@@ -3,7 +3,7 @@ import Assembly from "./assembly";
 import { useTerra } from "@/app/providers";
 import VerifiedLogo from "./verified-logo";
 import { Button } from "./ui/button";
-import Link from "next/link";
+import Link from "@/components/site-link";
 export default function BlockshareOverview() {
   const { community, isDeployed, communityError, assembly } = useTerra();
   if (community.status === "Unavailable") return <section className="panel empty-state"><h1>This creation request is unavailable.</h1><p>{communityError?.message || "Reading Terra's approved corporations…"} No deployment or approval is assumed without its record.</p><Button asChild variant="outline"><Link href="/blockshares">View Blockshares directory</Link></Button></section>;

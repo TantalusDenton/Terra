@@ -2,8 +2,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useSignMessage } from "wagmi";
-import { useRouter } from "next/navigation";
-import Link from "next/link";
+import Link from "@/components/site-link";
 import { decodeEventLog, encodeFunctionData, keccak256, type Hex } from "viem";
 import { useTerra } from "@/app/providers";
 import { ledger, protocolAbis } from "@/lib/community";
@@ -18,7 +17,7 @@ type NetworkSpec = { governanceVersion: number; chainSpecHash: Hex; description:
 type Logo = { hash: Hex; uri: string; width: number; height: number };
 export default function BlockshareForm() {
   const { community, chain, account, citizen, governorAbi, governorAddress, publicClient, busy, transact } = useTerra();
-  const { signMessageAsync } = useSignMessage(); const router = useRouter();
+  const { signMessageAsync } = useSignMessage();
   const spec = useQuery({ queryKey: ["network-spec", community.chainId], queryFn: () => ledger<NetworkSpec>("network-spec"), retry: 1 });
   const [name, setName] = useState(""); const [description, setDescription] = useState(""); const [duration, setDuration] = useState("72");
   const [chainId, setChainId] = useState("5210001"); const [logo, setLogo] = useState<Logo | null>(null); const [uploading, setUploading] = useState(false);
@@ -60,7 +59,7 @@ export default function BlockshareForm() {
       const receipt = await transact("Blockshare creation proposal published", governorAddress, governorAbi, "propose", [review.title, review.summary, review.body, review.duration, review.actions]);
       const confirmed = await publicClient.getTransactionReceipt({ hash: receipt.hash }); let proposalId: bigint | null = null;
       for (const log of confirmed.logs) { if (log.address.toLowerCase() !== governorAddress.toLowerCase()) continue; try { const parsed = decodeEventLog({ abi: governorAbi, data: log.data, topics: log.topics }); if (parsed.eventName === "ProposalCreated") proposalId = (parsed.args as unknown as { proposalId: bigint }).proposalId; } catch {} }
-      router.push(proposalId ? "/proposals/" + proposalId : "/");
+      window.location.assign(proposalId ? "/proposals/" + proposalId : "/");
     } catch (e) { setError(userError(e)); }
   }
   return <><Link href="/blockshares" className="back-link">Blockshares / Create</Link><div className="page-heading"><div><p className="eyebrow">A TERRA GOVERNANCE PROPOSAL</p><h1>Propose a corporation.</h1><p className="lede">Citizens vote on its name, logo, and exact network specification.</p></div></div>

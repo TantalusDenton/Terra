@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { useRouter } from "next/navigation";
 import { useTerra } from "@/app/providers";
 import { policyState } from "@/lib/terra";
 import { ledger, decodeProposal, type ProposalJson } from "@/lib/community";
@@ -42,7 +41,6 @@ export default function AgentTools() {
   useEffect(() => {
     current.current = state;
   }, [state]);
-  const router = useRouter();
   useEffect(() => {
     const context = (document as ModelDocument).modelContext;
     if (!context?.registerTool) return;
@@ -129,7 +127,7 @@ export default function AgentTools() {
           const draft = fields as unknown as ProposalDraft;
           validateDraft(draft);
           return {
-            ...(await stageForReview({ kind: "proposal", draft }, router.push, current.current.community.chainId + ":" + current.current.governorAddress, current.current.community.kind === "terra" ? "" : "/blockshares/" + current.current.community.id)),
+            ...(await stageForReview({ kind: "proposal", draft }, current.current.community.chainId + ":" + current.current.governorAddress, current.current.community.kind === "terra" ? "" : "/blockshares/" + current.current.community.id)),
             path: current.current.href("/proposals/new"),
           };
         },
@@ -183,7 +181,6 @@ export default function AgentTools() {
                 id: fields.proposalId,
                 choice: choices[fields.choice],
               },
-              router.push,
               current.current.community.chainId + ":" + current.current.governorAddress,
               current.current.community.kind === "terra" ? "" : "/blockshares/" + current.current.community.id,
             )),
@@ -205,6 +202,6 @@ export default function AgentTools() {
       }
     }
     return () => lifecycle.abort();
-  }, [router]);
+  }, []);
   return null;
 }
