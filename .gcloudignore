@@ -11,6 +11,8 @@
 /web/chain/
 /services/tests/
 /services/scripts/
+/services/benchmark-result.json
+/web/next-env.d.ts
 **/.sites-runtime/
 **/.agents/
 **/.codex/

@@ -1,4 +1,6 @@
 .git
+services/benchmark-result.json
+web/next-env.d.ts
 **/node_modules
 **/dist
 **/.env
